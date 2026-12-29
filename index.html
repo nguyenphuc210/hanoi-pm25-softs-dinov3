@@ -3,496 +3,879 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SOFTS - DINOv3 | Dự Báo Ô Nhiễm Không Khí PM2.5 Hà Nội</title>
-    <!-- Chart.js CDN -->
+    <title>Hanoi Air — PM2.5 Forecast (SOFTS-DINOv3)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
-            --sidebar-bg: #1e293b;
-            --sidebar-text: #f8fafc;
-            --main-bg: #f8fafc;
-            --card-bg: #ffffff;
-            --accent: #2563eb;
-            --accent-hover: #1d4ed8;
-            --text-dark: #1e293b;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --success: #10b981;
-            --badge-bg: #e0f2fe;
-            --badge-text: #0284c7;
+            --bg: #f6f6f3;
+            --surface: #ffffff;
+            --surface-subtle: #fafaf8;
+            --border: #e5e4df;
+            --border-strong: #d4d3cc;
+            --ink: #161614;
+            --ink-secondary: #5c5b55;
+            --ink-muted: #8a8880;
+            --accent: #c2410c;
+            --safe: #15803d;
+            --safe-bg: #f0fdf4;
+            --safe-border: #bbf7d0;
+            --warn: #b45309;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --radius: 10px;
+            --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+            --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
-            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
             margin: 0;
-            padding: 0;
-            display: flex;
-            background-color: var(--main-bg);
-            color: var(--text-dark);
-            height: 100vh;
-            overflow: hidden;
+            font-family: var(--sans);
+            background-color: var(--bg);
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.5;
         }
 
-        /* --- Sidebar (Cấu hình Model & Input) --- */
-        .sidebar {
-            width: 320px;
-            background-color: var(--sidebar-bg);
-            color: var(--sidebar-text);
-            display: flex;
-            flex-direction: column;
-            padding: 22px 18px;
-            overflow-y: auto;
-            flex-shrink: 0;
-            border-right: 1px solid #334155;
+        /* Top Navigation Bar */
+        .topbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 20;
         }
 
-        .sidebar h2 {
-            font-size: 1.15rem;
-            margin-top: 0;
-            margin-bottom: 20px;
-            color: #93c5fd;
-            border-bottom: 1px solid #334155;
-            padding-bottom: 12px;
+        .topbar-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 14px 24px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
         }
 
-        .config-group { 
-            margin-bottom: 18px; 
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
         }
 
-        .config-group label {
-            display: block; 
-            font-size: 0.8rem; 
-            font-weight: 700;
-            margin-bottom: 8px; 
-            color: #cbd5e1; 
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .config-group select, 
-        .config-group input[type="file"] {
-            width: 100%; 
-            padding: 10px 12px; 
-            background-color: #0f172a;
-            border: 1px solid #334155; 
-            color: #f8fafc; 
-            border-radius: 6px; 
-            font-size: 0.88rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .config-group select:focus, 
-        .config-group input[type="file"]:focus {
-            border-color: #38bdf8;
-        }
-
-        .hyperparameters {
-            background-color: #0f172a; 
-            padding: 14px 16px; 
-            border-radius: 8px;
-            border: 1px solid #334155; 
-            margin-bottom: 20px;
-        }
-
-        .hp-header {
-            color: #f1f5f9; 
-            font-size: 0.82rem;
-            font-weight: 700; 
-            margin-bottom: 12px; 
-            border-bottom: 1px solid #334155; 
-            padding-bottom: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .hp-row { 
-            display: flex; 
-            justify-content: space-between; 
-            margin-bottom: 8px; 
-            font-size: 0.85rem; 
-        }
-
-        .hp-row:last-child { 
-            margin-bottom: 0; 
-        }
-
-        .hp-label { 
-            color: #94a3b8; 
-        }
-
-        .hp-val { 
-            font-weight: 700; 
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; 
-            color: #38bdf8; 
-        }
-
-        .btn-run {
-            background-color: var(--accent); 
-            color: white; 
-            border: none; 
-            padding: 14px;
-            border-radius: 8px; 
-            font-size: 0.95rem; 
-            font-weight: 700; 
-            cursor: pointer;
-            transition: all 0.2s ease; 
-            margin-top: auto; 
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            background: var(--ink);
+            color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+            flex-shrink: 0;
         }
 
-        .btn-run:hover { 
-            background-color: var(--accent-hover); 
-            transform: translateY(-1px);
+        .brand-title {
+            font-size: 0.96rem;
+            font-weight: 650;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            margin: 0;
         }
 
-        .btn-run:disabled {
-            opacity: 0.65;
-            cursor: not-allowed;
-            transform: none;
+        .brand-sub {
+            font-size: 0.76rem;
+            color: var(--ink-secondary);
+            margin: 0;
         }
 
-        /* --- Main Content (Dashboard) --- */
-        .main-content {
-            flex: 1; 
-            padding: 24px 28px; 
-            overflow-y: auto; 
-            display: flex; 
-            flex-direction: column; 
-            gap: 20px;
-        }
-
-        .header-section {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-
-        .header-title { 
-            margin: 0; 
-            font-size: 1.65rem; 
-            font-weight: 800;
-            color: var(--sidebar-bg); 
-            letter-spacing: -0.5px;
-        }
-
-        .header-subtitle { 
-            margin: 4px 0 0 0; 
-            color: var(--text-muted); 
-            font-size: 0.9rem; 
-        }
-
-        .status-badge {
-            background-color: #dbeafe;
-            color: #1d4ed8;
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 700;
+        .topbar-meta {
             display: flex;
             align-items: center;
-            gap: 6px;
-            border: 1px solid #bfdbfe;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
-        .status-dot {
-            width: 8px;
-            height: 8px;
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: var(--ink-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
-            background-color: #2563eb;
-            animation: pulse 2s infinite;
+            background: var(--safe);
+        }
+
+        .live-dot.loading {
+            background: var(--warn);
+            animation: pulse 1.1s infinite ease-in-out;
         }
 
         @keyframes pulse {
-            0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.2); opacity: 1; }
-            100% { transform: scale(0.95); opacity: 0.8; }
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
         }
 
-        /* --- Metrics Cards Grid --- */
-        .metrics-grid { 
-            display: grid; 
-            grid-template-columns: repeat(4, 1fr); 
-            gap: 18px; 
+        .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 7px;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            color: var(--ink);
+            font-family: var(--sans);
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
         }
 
-        .card { 
-            background: var(--card-bg); 
-            border-radius: 10px; 
-            padding: 18px 20px; 
-            border: 1px solid var(--border); 
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-            transition: box-shadow 0.2s;
+        .btn-outline:hover {
+            background: var(--surface-subtle);
+            border-color: var(--ink-muted);
         }
 
-        .card:hover {
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 13px;
+            border-radius: 7px;
+            background: var(--ink);
+            border: 1px solid var(--ink);
+            color: #ffffff;
+            font-family: var(--sans);
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.15s;
         }
 
-        .metric-title { 
-            font-size: 0.75rem; 
-            font-weight: 700; 
-            color: var(--text-muted); 
-            text-transform: uppercase; 
-            margin-bottom: 8px; 
-            letter-spacing: 0.5px;
+        .btn-primary:hover { opacity: 0.88; }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        /* Main Container */
+        .page {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 22px 24px 36px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
         }
 
-        .metric-value { 
-            font-size: 1.8rem; 
-            font-weight: 800; 
-            color: var(--sidebar-bg); 
-            margin: 0; 
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; 
-        }
-
-        .metric-sub { 
-            font-size: 0.78rem; 
-            color: var(--success); 
-            margin-top: 6px; 
-            font-weight: 600;
+        /* Zone Selector Strip */
+        .zone-bar {
             display: flex;
             align-items: center;
-            gap: 4px;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
-        /* --- Charts Area Grid --- */
-        .charts-grid { 
-            display: grid; 
-            grid-template-columns: 2.2fr 1fr; 
-            gap: 20px; 
-            flex: 1; 
-            min-height: 380px;
+        .zone-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
-        .chart-card { 
-            background: var(--card-bg); 
-            border-radius: 10px; 
-            padding: 20px; 
-            border: 1px solid var(--border); 
-            display: flex; 
-            flex-direction: column; 
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        .zone-tab {
+            padding: 7px 13px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--ink-secondary);
+            font-family: var(--sans);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
         }
 
-        .chart-header { 
-            font-size: 1.05rem; 
-            font-weight: 700; 
-            margin-bottom: 12px; 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            color: var(--sidebar-bg);
+        .zone-tab:hover {
+            border-color: var(--border-strong);
+            color: var(--ink);
         }
 
-        .badge { 
-            background: var(--badge-bg); 
-            color: var(--badge-text); 
-            padding: 4px 10px; 
-            border-radius: 6px; 
-            font-size: 0.75rem; 
-            font-weight: 700; 
+        .zone-tab.active {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: #ffffff;
         }
 
-        .chart-container { 
-            flex: 1; 
-            position: relative; 
-            min-height: 300px; 
+        .zone-caption {
+            font-size: 0.75rem;
+            color: var(--ink-muted);
         }
 
-        /* Responsive Design */
-        @media (max-width: 1024px) {
-            body { flex-direction: column; height: auto; overflow: auto; }
-            .sidebar { width: 100%; border-right: none; border-bottom: 1px solid #334155; }
-            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
-            .charts-grid { grid-template-columns: 1fr; }
+        /* Upload Drawer (Hidden by default) */
+        .upload-drawer {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .upload-drawer.open { display: flex; }
+
+        .upload-info {
+            font-size: 0.82rem;
+            color: var(--ink-secondary);
+        }
+
+        .upload-info strong { color: var(--ink); font-weight: 600; }
+
+        .upload-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input[type="file"] {
+            font-family: var(--sans);
+            font-size: 0.78rem;
+            color: var(--ink-secondary);
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            display: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            border: 1px solid var(--warn-border);
+            background: var(--warn-bg);
+            color: var(--warn);
+        }
+
+        .alert-banner.error {
+            border-color: var(--danger-border);
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        .alert-banner.visible { display: block; }
+
+        /* Hero Summary Grid (Asymmetric) */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1.55fr 1fr;
+            gap: 16px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+        }
+
+        .hero-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .kicker {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-muted);
+            margin-bottom: 6px;
+        }
+
+        .hero-reading {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .hero-number {
+            font-family: var(--mono);
+            font-size: 2.75rem;
+            font-weight: 600;
+            letter-spacing: -0.04em;
+            line-height: 1;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hero-unit {
+            font-size: 0.9rem;
+            color: var(--ink-secondary);
+            font-weight: 500;
+        }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid var(--safe-border);
+            background: var(--safe-bg);
+            color: var(--safe);
+        }
+
+        .status-tag.warn {
+            border-color: var(--warn-border);
+            background: var(--warn-bg);
+            color: var(--warn);
+        }
+
+        .status-tag.danger {
+            border-color: var(--danger-border);
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        /* QCVN Reference Scale Bar */
+        .scale-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .scale-track {
+            position: relative;
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #16a34a 0%, #84cc16 20%, #eab308 35%, #ea580c 60%, #b91c1c 100%);
+        }
+
+        .scale-marker {
+            position: absolute;
+            top: -4px;
+            width: 3px;
+            height: 15px;
+            border-radius: 2px;
+            background: var(--ink);
+            box-shadow: 0 0 0 2px #ffffff;
+            transition: left 0.35s ease;
+            left: 25%;
+        }
+
+        .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--mono);
+            font-size: 0.69rem;
+            color: var(--ink-muted);
+        }
+
+        .hero-foot {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            font-size: 0.8rem;
+            color: var(--ink-secondary);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hero-foot strong {
+            color: var(--ink);
+            font-family: var(--mono);
+            font-weight: 600;
+        }
+
+        /* Compact Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            padding: 0;
+        }
+
+        .stat-cell {
+            background: var(--surface);
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .stat-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-muted);
+        }
+
+        .stat-val {
+            font-family: var(--mono);
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-note {
+            font-size: 0.73rem;
+            color: var(--ink-secondary);
+        }
+
+        /* Main Analytical Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2.15fr 1fr;
+            gap: 16px;
+        }
+
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .panel-title {
+            font-size: 0.94rem;
+            font-weight: 650;
+            color: var(--ink);
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+
+        .panel-desc {
+            font-size: 0.77rem;
+            color: var(--ink-secondary);
+            margin: 2px 0 0;
+        }
+
+        .mono-tag {
+            font-family: var(--mono);
+            font-size: 0.71rem;
+            color: var(--ink-secondary);
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            padding: 3px 8px;
+            border-radius: 5px;
+            white-space: nowrap;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 330px;
+            width: 100%;
+        }
+
+        /* Side Column: XAI Drivers + Model Specs */
+        .side-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .xai-list {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            margin-top: 6px;
+        }
+
+        .xai-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .xai-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 0.8rem;
+        }
+
+        .xai-name {
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        .xai-pct {
+            font-family: var(--mono);
+            font-size: 0.76rem;
+            color: var(--ink-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .xai-track {
+            height: 6px;
+            border-radius: 999px;
+            background: var(--bg);
+            overflow: hidden;
+        }
+
+        .xai-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--ink);
+            transition: width 0.35s ease;
+        }
+
+        .xai-item:nth-child(1) .xai-fill { background: #1c1917; }
+        .xai-item:nth-child(2) .xai-fill { background: #57534e; }
+        .xai-item:nth-child(3) .xai-fill { background: #78716c; }
+        .xai-item:nth-child(4) .xai-fill { background: #a8a29e; }
+        .xai-item:nth-child(5) .xai-fill { background: #d6d3d1; }
+
+        .spec-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-top: 8px;
+        }
+
+        .spec-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .spec-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .spec-k { color: var(--ink-secondary); }
+        .spec-v {
+            font-family: var(--mono);
+            font-size: 0.75rem;
+            color: var(--ink);
+            font-weight: 500;
+        }
+
+        .footer-note {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.74rem;
+            color: var(--ink-muted);
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 980px) {
+            .summary-grid, .charts-grid { grid-template-columns: 1fr; }
+            .topbar-inner, .page { padding-left: 16px; padding-right: 16px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- SIDEBAR: MLOPS CONFIGURATION -->
-    <div class="sidebar">
-        <h2>⚙️ MLOps Configuration</h2>
-        
-        <div class="config-group">
-            <label>Model Architecture</label>
-            <select id="modelArch">
-                <option value="softs_dinov3" selected>SOFTS (DINOv3 Backbone)</option>
-                <option value="softs_star">SOFTS (Standard - STAR Module)</option>
-                <option value="patchtst">PatchTST</option>
-                <option value="itransformer">iTransformer</option>
-            </select>
-        </div>
-
-        <div class="config-group">
-            <label>Input Data Source (5 CAMS Grid Zones)</label>
-            <select id="dataSource" onchange="toggleUploadInput(); if(this.value !== 'upload') runInference();">
-                <option value="Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)" selected>Central Hanoi (Dong Da / Hoan Kiem / Ba Dinh)</option>
-                <option value="Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)">West Hanoi (Cau Giay / My Dinh / Son Tay)</option>
-                <option value="Phía Tây Nam (Hà Đông / Chương Mỹ)">Southwest Hanoi (Ha Dong / Chuong My)</option>
-                <option value="Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)">South Hanoi (Thanh Tri / Thuong Tin / Phu Xuyen)</option>
-                <option value="Tây Bắc Ngoại thành (Ba Vì)">Northwest Suburban (Ba Vi)</option>
-                <option value="upload">Upload Custom CSV (.csv)</option>
-            </select>
-        </div>
-
-        <div class="config-group" id="uploadGroup" style="display: none;">
-            <label>Upload Dataset (.csv)</label>
-            <input type="file" id="csvFileInput" accept=".csv">
-        </div>
-
-        <div class="hyperparameters">
-            <div class="hp-header">HYPERPARAMETERS (MODEL)</div>
-            <div class="hp-row"><span class="hp-label">Sequence (T)</span><span class="hp-val">96 hours</span></div>
-            <div class="hp-row"><span class="hp-label">Horizon (H)</span><span class="hp-val">24 hours</span></div>
-            <div class="hp-row"><span class="hp-label">Features (C)</span><span class="hp-val">7 (MS)</span></div>
-            <div class="hp-row"><span class="hp-label">Stride (S)</span><span class="hp-val">1 hour</span></div>
-            <div class="hp-row"><span class="hp-label">Loss Function</span><span class="hp-val">MSE + L1</span></div>
-            <div class="hp-row"><span class="hp-label">Encoder Backbone</span><span class="hp-val" style="color: #4ade80;">DINOv3 ViT</span></div>
-        </div>
-
-        <button class="btn-run" id="btnRun" onclick="runInference()">
-            <span>▶</span> RUN AI INFERENCE
-        </button>
-    </div>
-
-    <!-- MAIN DASHBOARD -->
-    <div class="main-content">
-        <div class="header-section">
-            <div>
-                <h1 class="header-title">Hanoi PM2.5 Air Pollution Forecasting System (SOFTS)</h1>
-                <p class="header-subtitle">Real-time Inference Dashboard &amp; Model Evaluation Metrics (Hanoi · 5 Independent CAMS ~40km Grid Zones · 2-Stage Fine-Tuned)</p>
-            </div>
-            <div class="status-badge" id="statusBadge">
-                <span class="status-dot"></span>
-                <span id="statusText">Model Ready (SOFTS - DINOv3)</span>
-            </div>
-        </div>
-
-        <!-- 4 METRIC CARDS -->
-        <div class="metrics-grid">
-            <div class="card">
-                <div class="metric-title">PEAK PM2.5 FORECAST (H=24H)</div>
-                <p class="metric-value" id="val-pred">38.5</p>
-                <div class="metric-sub" id="val-status" style="color: var(--success);">
-                    ● Safe Air Quality (QCVN 05:2023)
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">Hanoi Air — PM2.5 Forecast</h1>
+                    <p class="brand-sub">Dự báo chất lượng không khí Hà Nội 24 giờ · SOFTS-DINOv3</p>
                 </div>
             </div>
-            <div class="card">
-                <div class="metric-title">NORMALIZED MAE</div>
-                <p class="metric-value" id="val-mae">0.124</p>
-            </div>
-            <div class="card">
-                <div class="metric-title">MSE / RMSE</div>
-                <p class="metric-value" id="val-rmse">0.178</p>
-            </div>
-            <div class="card">
-                <div class="metric-title">MEAN ABS. PERC. ERROR (MAPE)</div>
-                <p class="metric-value" id="val-mape">11.3%</p>
-                <div class="metric-sub" style="color: var(--success);">Target: &lt; 15%</div>
+
+            <div class="topbar-meta">
+                <div class="live-pill" id="livePill">
+                    <span class="live-dot loading" id="liveDot"></span>
+                    <span id="statusText">Đang tải dữ liệu quan trắc...</span>
+                </div>
+                <button class="btn-outline" type="button" onclick="toggleUploadDrawer()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    Tải CSV
+                </button>
+                <button class="btn-primary" type="button" id="btnRun" onclick="runInference()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                    Cập nhật dự báo
+                </button>
             </div>
         </div>
+    </header>
 
-        <!-- CHARTS GRID -->
-        <div class="charts-grid">
-            <!-- Time Series Chart -->
-            <div class="chart-card">
-                <div class="chart-header">
-                    <span>24-Hour Forecast &amp; 95% Confidence Interval</span>
-                    <span class="badge">Horizon: 24h</span>
+    <main class="page">
+        <!-- 5 Independent CAMS Hanoi Grid Zones -->
+        <section class="zone-bar" aria-label="Chọn khu vực quan trắc Hà Nội">
+            <div class="zone-tabs" id="zoneTabs">
+                <button type="button" class="zone-tab active" data-station="Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)">Nội đô Trung tâm</button>
+                <button type="button" class="zone-tab" data-station="Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)">Phía Tây (Cầu Giấy)</button>
+                <button type="button" class="zone-tab" data-station="Phía Tây Nam (Hà Đông / Chương Mỹ)">Tây Nam (Hà Đông)</button>
+                <button type="button" class="zone-tab" data-station="Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)">Phía Nam (Thanh Trì)</button>
+                <button type="button" class="zone-tab" data-station="Tây Bắc Ngoại thành (Ba Vì)">Tây Bắc (Ba Vì)</button>
+            </div>
+            <span class="zone-caption" id="zoneCaption">5 ô lưới độc lập · Open-Meteo CAMS (~40 km)</span>
+        </section>
+
+        <!-- Custom CSV Upload Drawer -->
+        <section class="upload-drawer" id="uploadDrawer">
+            <div class="upload-info">
+                <strong>Suy luận từ tệp CSV tùy chỉnh</strong> — Tải lên tối thiểu 96 dòng gần nhất (giới hạn 5 MB, thứ tự thời gian tăng dần).
+            </div>
+            <div class="upload-controls">
+                <input type="file" id="csvFileInput" accept=".csv">
+                <button type="button" class="btn-primary" onclick="runInference(true)">Chạy với tệp CSV</button>
+                <button type="button" class="btn-outline" onclick="clearCsvAndClose()">Đóng</button>
+            </div>
+        </section>
+
+        <!-- Inline Error / Defense Notice Banner -->
+        <div class="alert-banner" id="alertBanner"></div>
+
+        <!-- Asymmetric Hero Summary + Technical Metrics -->
+        <section class="summary-grid">
+            <div class="panel hero-panel">
+                <div class="hero-top">
+                    <div>
+                        <div class="kicker" id="heroStationLabel">Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình) · Đỉnh dự báo 24h</div>
+                        <div class="hero-reading">
+                            <span class="hero-number" id="val-pred">--</span>
+                            <span class="hero-unit">µg/m³ PM2.5</span>
+                        </div>
+                    </div>
+                    <span class="status-tag" id="val-status">Đang đánh giá theo QCVN 05:2023</span>
                 </div>
-                <div class="chart-container">
+
+                <div class="scale-wrap">
+                    <div class="scale-track">
+                        <div class="scale-marker" id="scaleMarker"></div>
+                    </div>
+                    <div class="scale-labels">
+                        <span>0</span>
+                        <span>15 (WHO)</span>
+                        <span>50 (QCVN)</span>
+                        <span>80 (Kém)</span>
+                        <span>150+ (Nguy hại)</span>
+                    </div>
+                </div>
+
+                <div class="hero-foot">
+                    <span>Đo gần nhất: <strong id="val-current">-- µg/m³</strong> lúc <strong id="val-obs-time">--</strong></span>
+                    <span id="healthNote">Ngưỡng trung bình 24h QCVN 05:2023 là 50 µg/m³.</span>
+                </div>
+            </div>
+
+            <div class="stats-panel">
+                <div class="stat-cell">
+                    <span class="stat-label">Normalized MAE</span>
+                    <span class="stat-val" id="val-mae">--</span>
+                    <span class="stat-note">Sai số tuyệt đối chuẩn hóa</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-label">RMSE</span>
+                    <span class="stat-val" id="val-rmse">--</span>
+                    <span class="stat-note">Độ lệch bình phương chuẩn</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-label">MAPE</span>
+                    <span class="stat-val" id="val-mape">--</span>
+                    <span class="stat-note">Tỷ lệ sai số tương đối</span>
+                </div>
+                <div class="stat-cell">
+                    <span class="stat-label">Độ trễ suy luận</span>
+                    <span class="stat-val" id="val-latency">--</span>
+                    <span class="stat-note">PyTorch CPU · 5 lá chắn bảo vệ</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Chart + Side Column -->
+        <section class="charts-grid">
+            <div class="panel">
+                <div class="panel-head">
+                    <div>
+                        <h2 class="panel-title">Diễn biến 16 giờ qua &amp; Dự báo 24 giờ tới</h2>
+                        <p class="panel-desc">Đường nét liền là số đo thực tế; đường nét đứt là dự báo SOFTS-DINOv3 kèm khoảng tin cậy 95% và ngưỡng QCVN 50 µg/m³.</p>
+                    </div>
+                    <span class="mono-tag">T=96h → H=24h</span>
+                </div>
+                <div class="chart-box">
                     <canvas id="tsChart"></canvas>
                 </div>
             </div>
 
-            <!-- Explainable AI (XAI) Chart -->
-            <div class="chart-card">
-                <div class="chart-header">
-                    <span>Feature Importance (XAI)</span>
-                    <span class="badge">XAI Module</span>
+            <div class="side-col">
+                <div class="panel">
+                    <div class="panel-head" style="margin-bottom: 10px;">
+                        <div>
+                            <h2 class="panel-title">Yếu tố khí tượng chi phối (XAI)</h2>
+                            <p class="panel-desc">Đóng góp tương đối vào dự báo PM2.5</p>
+                        </div>
+                    </div>
+                    <div class="xai-list" id="xaiList"></div>
                 </div>
-                <p style="font-size: 0.8rem; color: #64748b; margin-top: 0; margin-bottom: 12px;">
-                    Relative contribution of meteorological factors to PM2.5 predictions.
-                </p>
-                <div class="chart-container">
-                    <canvas id="xaiChart"></canvas>
+
+                <div class="panel">
+                    <div class="panel-head" style="margin-bottom: 6px;">
+                        <div>
+                            <h2 class="panel-title">Thông số mô hình đang chạy</h2>
+                        </div>
+                        <span class="mono-tag">v2 Fine-Tuned</span>
+                    </div>
+                    <div class="spec-list">
+                        <div class="spec-row"><span class="spec-k">Kiến trúc</span><span class="spec-v">SOFTS + DINOv3 ViT</span></div>
+                        <div class="spec-row"><span class="spec-k">Tham số Production</span><span class="spec-v">956,824 (3.67 MiB)</span></div>
+                        <div class="spec-row"><span class="spec-k">Test MAE (Real 2022–26)</span><span class="spec-v">13.19 µg/m³ (-36% Base)</span></div>
+                        <div class="spec-row"><span class="spec-k">Đầu vào đa biến</span><span class="spec-v">7 biến · bước 1 giờ</span></div>
+                        <div class="spec-row"><span class="spec-k">Bảo vệ API</span><span class="spec-v">5 Active Shields</span></div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <!-- Script Tích Hợp API Backend & Render Chart.js -->
+        <footer class="footer-note">
+            <span>Nguồn dữ liệu thời gian thực: Open-Meteo Air Quality (CAMS Global) &amp; Weather Forecast (UTC+7).</span>
+            <span>Đề tài Chuyên đề Trí tuệ Nhân tạo · Đại học Thủy Lợi</span>
+        </footer>
+    </main>
+
     <script>
-        function toggleUploadInput() {
-            const src = document.getElementById('dataSource').value;
-            document.getElementById('uploadGroup').style.display = (src === 'upload') ? 'block' : 'none';
+        let currentStation = "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)";
+
+        // Gắn sự kiện cho 5 tab vùng Hà Nội
+        document.querySelectorAll('.zone-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.zone-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentStation = btn.dataset.station;
+                document.getElementById('csvFileInput').value = '';
+                runInference(false);
+            });
+        });
+
+        function toggleUploadDrawer() {
+            document.getElementById('uploadDrawer').classList.toggle('open');
         }
 
-        // Khởi tạo Biểu đồ Time Series
-        const tsCtx = document.getElementById('tsChart').getContext('2d');
-        const initialLabels = [
-            't-15', 't-14', 't-13', 't-12', 't-11', 't-10', 't-9', 't-8', 't-7', 't-6', 't-5', 't-4', 't-3', 't-2', 't-1',
-            't0', 't+1', 't+2', 't+3', 't+4', 't+5', 't+6', 't+7', 't+8', 't+9', 't+10', 't+12', 't+16', 't+20', 't+24'
-        ];
+        function clearCsvAndClose() {
+            document.getElementById('csvFileInput').value = '';
+            document.getElementById('uploadDrawer').classList.remove('open');
+        }
 
+        function showBanner(message, isError = false) {
+            const el = document.getElementById('alertBanner');
+            if (!message) {
+                el.className = 'alert-banner';
+                el.textContent = '';
+                return;
+            }
+            el.className = isError ? 'alert-banner error visible' : 'alert-banner visible';
+            el.textContent = message;
+        }
+
+        // Khởi tạo biểu đồ chuỗi thời gian với ngưỡng QCVN 50 µg/m³
+        const tsCtx = document.getElementById('tsChart').getContext('2d');
         const tsChart = new Chart(tsCtx, {
             type: 'line',
             data: {
-                labels: initialLabels,
+                labels: [],
                 datasets: [
                     {
-                        label: 'Upper Bound (95% CI)',
-                        data: Array(initialLabels.length).fill(null),
+                        label: 'Cận trên 95% CI',
+                        data: [],
                         borderColor: 'transparent',
-                        backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                        backgroundColor: 'rgba(194, 65, 12, 0.10)',
                         pointRadius: 0,
                         fill: '+1',
-                        tension: 0.35
+                        tension: 0.3
                     },
                     {
-                        label: 'Lower Bound (95% CI)',
-                        data: Array(initialLabels.length).fill(null),
+                        label: 'Cận dưới 95% CI',
+                        data: [],
                         borderColor: 'transparent',
                         backgroundColor: 'transparent',
                         pointRadius: 0,
                         fill: false,
-                        tension: 0.35
+                        tension: 0.3
                     },
                     {
-                        label: 'Future Forecast (SOFTS-DINOv3)',
-                        data: Array(initialLabels.length).fill(null),
-                        borderColor: '#ef4444',
-                        borderWidth: 2.5,
-                        borderDash: [5, 5],
-                        pointBackgroundColor: '#ef4444',
-                        pointRadius: 3,
-                        tension: 0.35
+                        label: 'Dự báo 24h (SOFTS-DINOv3)',
+                        data: [],
+                        borderColor: '#c2410c',
+                        borderWidth: 2.2,
+                        borderDash: [5, 4],
+                        pointBackgroundColor: '#c2410c',
+                        pointRadius: 2.2,
+                        pointHoverRadius: 5,
+                        tension: 0.3
                     },
                     {
-                        label: 'Historical Data (Past 16h)',
-                        data: Array(initialLabels.length).fill(null),
-                        borderColor: '#2563eb',
-                        borderWidth: 2,
-                        pointBackgroundColor: '#2563eb',
-                        pointRadius: 2.5,
-                        tension: 0.35
+                        label: 'Quan trắc 16h qua',
+                        data: [],
+                        borderColor: '#161614',
+                        borderWidth: 2.2,
+                        pointBackgroundColor: '#161614',
+                        pointRadius: 2.2,
+                        pointHoverRadius: 5,
+                        tension: 0.25
+                    },
+                    {
+                        label: 'Ngưỡng QCVN 05:2023 (50 µg/m³)',
+                        data: [],
+                        borderColor: '#b45309',
+                        borderWidth: 1.2,
+                        borderDash: [3, 4],
+                        pointRadius: 0,
+                        fill: false
                     }
                 ]
             },
@@ -501,183 +884,210 @@
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
-                    legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 6, font: { size: 11 } } },
-                    tooltip: { padding: 10, cornerRadius: 6 }
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 6,
+                            padding: 14,
+                            color: '#5c5b55',
+                            font: { family: "'Inter', sans-serif", size: 11 },
+                            filter: (item) => item.text !== 'Cận dưới 95% CI'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#161614',
+                        titleFont: { family: "'JetBrains Mono', monospace", size: 11 },
+                        bodyFont: { family: "'Inter', sans-serif", size: 11.5 },
+                        padding: 10,
+                        cornerRadius: 6,
+                        filter: (item) => item.dataset.label !== 'Cận dưới 95% CI'
+                    }
                 },
                 scales: {
                     y: {
-                        title: { display: true, text: 'PM2.5 Concentration (µg/m³)' },
-                        grid: { color: '#f1f5f9' }
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'PM2.5 (µg/m³)',
+                            color: '#5c5b55',
+                            font: { family: "'Inter', sans-serif", size: 11, weight: 500 }
+                        },
+                        ticks: { color: '#8a8880', font: { family: "'JetBrains Mono', monospace", size: 10.5 } },
+                        grid: { color: '#efeee9' },
+                        border: { display: false }
                     },
                     x: {
-                        grid: { display: false }
+                        ticks: {
+                            color: '#8a8880',
+                            maxRotation: 0,
+                            autoSkipPadding: 14,
+                            font: { family: "'JetBrains Mono', monospace", size: 10.5 }
+                        },
+                        grid: { display: false },
+                        border: { color: '#e5e4df' }
                     }
                 }
             }
         });
 
-        // Khởi tạo Biểu đồ Explainable AI (XAI)
-        const xaiCtx = document.getElementById('xaiChart').getContext('2d');
-        const xaiChart = new Chart(xaiCtx, {
-            type: 'bar',
-            data: {
-                labels: ['Historical PM2.5', 'Wind Speed', 'Temperature', 'Precipitation', 'Humidity'],
-                datasets: [{
-                    label: 'Contribution (%)',
-                    data: [45.2, 23.1, 15.4, 9.8, 6.5],
-                    backgroundColor: ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#64748b'],
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { 
-                    legend: { display: false },
-                    tooltip: { callbacks: { label: (ctx) => ` ${ctx.raw}%` } }
-                },
-                scales: {
-                    x: { beginAtZero: true, max: 100, title: { display: true, text: 'Relative Importance (%)' } },
-                    y: { grid: { display: false } }
-                }
-            }
-        });
+        function renderXai(features, importance) {
+            const container = document.getElementById('xaiList');
+            const labelMap = {
+                'Historical PM2.5': 'PM2.5 lịch sử (96h)',
+                'Wind Speed': 'Tốc độ gió',
+                'Temperature': 'Nhiệt độ không khí',
+                'Precipitation': 'Lượng mưa',
+                'Humidity': 'Độ ẩm tương đối'
+            };
+            container.innerHTML = features.map((feat, idx) => {
+                const pct = Number(importance[idx] || 0).toFixed(1);
+                const name = labelMap[feat] || feat;
+                return `
+                    <div class="xai-item">
+                        <div class="xai-row">
+                            <span class="xai-name">${name}</span>
+                            <span class="xai-pct">${pct}%</span>
+                        </div>
+                        <div class="xai-track">
+                            <div class="xai-fill" style="width: ${Math.min(100, pct)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
 
-        // Hàm gọi Inference (kết nối trực tiếp Backend FastAPI)
-        async function runInference() {
+        async function runInference(useCsv = false) {
             const btn = document.getElementById('btnRun');
+            const dot = document.getElementById('liveDot');
             const statusText = document.getElementById('statusText');
-            btn.innerHTML = '<span>⏳</span> INFERENCING...';
-            btn.disabled = true;
 
-            const station = document.getElementById('dataSource').value;
-            const fileInput = document.getElementById('csvFileInput');
+            btn.disabled = true;
+            dot.classList.add('loading');
+            statusText.textContent = 'Đang chạy suy luận...';
+            showBanner('');
 
             const formData = new FormData();
-            formData.append('station', station);
-            if (station === 'upload' && fileInput.files.length > 0) {
+            formData.append('station', currentStation);
+
+            const fileInput = document.getElementById('csvFileInput');
+            const hasCsv = useCsv && fileInput.files && fileInput.files.length > 0;
+            if (hasCsv) {
                 formData.append('file', fileInput.files[0]);
             }
 
-            const clientStart = performance.now();
+            const t0 = performance.now();
             try {
-                // Gọi API backend
-                const response = await fetch('/api/predict', {
-                    method: 'POST',
-                    body: formData
-                });
+                const response = await fetch('/api/predict', { method: 'POST', body: formData });
+                const payload = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    const msg = payload.message || `Máy chủ trả về mã lỗi HTTP ${response.status}.`;
+                    showBanner(`Yêu cầu bị từ chối (${response.status}): ${msg}`, true);
+                    statusText.textContent = `Lỗi HTTP ${response.status}`;
+                    dot.classList.remove('loading');
+                    return;
                 }
 
-                const res = await response.json();
-                const roundTrip = ((performance.now() - clientStart) / 1000).toFixed(2);
-                updateUI(res, roundTrip);
+                const rt = ((performance.now() - t0) / 1000).toFixed(2);
+                updateUI(payload, rt, hasCsv ? fileInput.files[0].name : null);
             } catch (err) {
-                console.warn('API backend error, running fallback simulation:', err);
-                simulateInference();
+                showBanner('Không thể kết nối máy chủ suy luận. Vui lòng thử lại sau giây lát.', true);
+                statusText.textContent = 'Mất kết nối API';
             } finally {
-                btn.innerHTML = '<span>✔</span> INFERENCE COMPLETED';
+                dot.classList.remove('loading');
                 btn.disabled = false;
-                setTimeout(() => {
-                    btn.innerHTML = '<span>▶</span> RUN AI INFERENCE';
-                }, 3000);
             }
         }
 
-        // Cập nhật giao diện từ kết quả thật của Model
-        function updateUI(res, roundTrip) {
-            const rtText = roundTrip ? ` | Round-trip: ${roundTrip}s` : '';
-            document.getElementById('statusText').innerText = `Status: Inference Completed (Server: ${res.inference_time}${rtText})`;
-            
-            // Cập nhật 4 cards
-            document.getElementById('val-pred').innerText = res.metrics.peak_pm25;
-            const statusElem = document.getElementById('val-status');
-            statusElem.innerText = res.metrics.status_text;
-            statusElem.style.color = res.metrics.status_color;
+        function updateUI(res, roundTrip, csvFileName) {
+            const peak = Number(res.metrics.peak_pm25);
+            const histData = res.time_series.history_data || [];
+            const currentVal = histData.length ? histData[histData.length - 1] : '--';
+            const obsTime = res.last_observation_time || (res.time_series.history_labels || []).slice(-1)[0] || '--';
 
-            document.getElementById('val-mae').innerText = res.metrics.mae;
-            document.getElementById('val-rmse').innerText = res.metrics.rmse;
-            document.getElementById('val-mape').innerText = res.metrics.mape;
+            // Header status pill
+            const liveLabel = csvFileName
+                ? `CSV: ${csvFileName}`
+                : (res.is_live_data ? `Live · ${obsTime} (UTC+7)` : `Dự phòng · ${obsTime}`);
+            document.getElementById('statusText').textContent = liveLabel;
+            document.getElementById('heroStationLabel').textContent = csvFileName
+                ? `Tệp tùy chỉnh (${csvFileName}) · Đỉnh dự báo 24h`
+                : `${res.station} · Đỉnh dự báo 24h`;
 
-            // Cập nhật biểu đồ chuỗi thời gian
+            // Hero number & QCVN classification
+            document.getElementById('val-pred').textContent = peak.toFixed(1);
+            document.getElementById('val-current').textContent = `${currentVal} µg/m³`;
+            document.getElementById('val-obs-time').textContent = obsTime;
+
+            const statusEl = document.getElementById('val-status');
+            const healthEl = document.getElementById('healthNote');
+            if (peak <= 50) {
+                statusEl.className = 'status-tag';
+                statusEl.textContent = 'Đạt chuẩn QCVN 05:2023';
+                healthEl.textContent = 'Chất lượng không khí trong ngưỡng an toàn, phù hợp hoạt động ngoài trời.';
+            } else if (peak <= 80) {
+                statusEl.className = 'status-tag warn';
+                statusEl.textContent = 'Vượt ngưỡng QCVN (Trung bình / Kém)';
+                healthEl.textContent = 'Nhóm nhạy cảm nên hạn chế vận động mạnh ngoài trời vào khung giờ đỉnh.';
+            } else {
+                statusEl.className = 'status-tag danger';
+                statusEl.textContent = 'Cảnh báo ô nhiễm cao (> 80 µg/m³)';
+                healthEl.textContent = 'Khuyến cáo đeo khẩu trang lọc bụi mịn và hạn chế mở cửa sổ khung giờ đỉnh.';
+            }
+
+            // Position QCVN gauge marker (0..180 µg/m³)
+            const markerPct = Math.max(2, Math.min(98, (peak / 180) * 100));
+            document.getElementById('scaleMarker').style.left = `${markerPct}%`;
+
+            // Technical metrics
+            document.getElementById('val-mae').textContent = res.metrics.mae;
+            document.getElementById('val-rmse').textContent = res.metrics.rmse;
+            document.getElementById('val-mape').textContent = res.metrics.mape;
+            document.getElementById('val-latency').textContent = `${res.inference_time} (${roundTrip}s)`;
+
+            // Defense alerts if triggered
+            if (res.defense_alerts && res.defense_alerts.length > 0) {
+                showBanner(res.defense_alerts.join(' · '), false);
+            }
+
+            // Update Chart.js
             const hLabels = res.time_series.history_labels;
             const fLabels = res.time_series.forecast_labels;
             const combinedLabels = [...hLabels, ...fLabels];
-
             const totalLen = combinedLabels.length;
             const splitIdx = hLabels.length;
 
             const histSeries = Array(totalLen).fill(null);
-            for(let i = 0; i < splitIdx; i++) {
-                histSeries[i] = res.time_series.history_data[i];
-            }
+            for (let i = 0; i < splitIdx; i++) histSeries[i] = histData[i];
 
             const forecastSeries = Array(totalLen).fill(null);
             const upperSeries = Array(totalLen).fill(null);
             const lowerSeries = Array(totalLen).fill(null);
-
-            // Nối điểm cuối của lịch sử với điểm đầu dự báo để đường vẽ liền mạch
             forecastSeries[splitIdx - 1] = histSeries[splitIdx - 1];
             upperSeries[splitIdx - 1] = histSeries[splitIdx - 1];
             lowerSeries[splitIdx - 1] = histSeries[splitIdx - 1];
 
-            for(let i = 0; i < fLabels.length; i++) {
+            for (let i = 0; i < fLabels.length; i++) {
                 forecastSeries[splitIdx + i] = res.time_series.forecast_data[i];
                 upperSeries[splitIdx + i] = res.time_series.upper_ci[i];
                 lowerSeries[splitIdx + i] = res.time_series.lower_ci[i];
             }
 
             tsChart.data.labels = combinedLabels;
-            tsChart.data.datasets[3].data = histSeries;
-            tsChart.data.datasets[2].data = forecastSeries;
             tsChart.data.datasets[0].data = upperSeries;
             tsChart.data.datasets[1].data = lowerSeries;
+            tsChart.data.datasets[2].data = forecastSeries;
+            tsChart.data.datasets[3].data = histSeries;
+            tsChart.data.datasets[4].data = Array(totalLen).fill(50);
             tsChart.update();
 
-            // Cập nhật XAI Chart
-            xaiChart.data.labels = res.xai.features;
-            xaiChart.data.datasets[0].data = res.xai.importance;
-            xaiChart.update();
+            if (res.xai && res.xai.features) {
+                renderXai(res.xai.features, res.xai.importance);
+            }
         }
 
-        // Mô phỏng nếu không kết nối được server (dành cho standalone static preview)
-        function simulateInference() {
-            setTimeout(() => {
-                const simulated = {
-                    inference_time: "0.42s",
-                    metrics: {
-                        peak_pm25: 85.4,
-                        t1_pred: 42.8,
-                        mae: 0.124,
-                        rmse: 0.178,
-                        mape: "11.3%",
-                        status_text: "⚠ Cảnh báo: Vượt mức an toàn",
-                        status_color: "#ef4444"
-                    },
-                    time_series: {
-                        history_labels: ['08h', '09h', '10h', '11h', '12h', '13h', '14h', '15h', '16h', '17h', '18h', '19h', '20h', '21h', '22h', '23h'],
-                        history_data: [35, 38, 42, 45, 41, 39, 36, 34, 38, 42, 46, 48, 45, 42, 40, 42.8],
-                        forecast_labels: ['t+1', 't+2', 't+3', 't+4', 't+5', 't+6', 't+12', 't+24'],
-                        forecast_data: [48.5, 55.2, 68.0, 85.4, 78.2, 65.0, 52.0, 44.5],
-                        upper_ci: [52.0, 60.5, 75.0, 94.0, 88.0, 76.0, 64.0, 58.0],
-                        lower_ci: [44.0, 49.0, 61.0, 76.0, 68.0, 54.0, 40.0, 31.0]
-                    },
-                    xai: {
-                        features: ['PM2.5 Quá khứ', 'Tốc độ Gió', 'Nhiệt độ', 'Lượng Mưa', 'Độ ẩm'],
-                        importance: [45.2, 23.1, 15.4, 9.8, 6.5]
-                    }
-                };
-                updateUI(simulated);
-            }, 600);
-        }
-
-        // Tự động chạy lần đầu khi load trang
-        window.addEventListener('DOMContentLoaded', () => {
-            runInference();
-        });
+        window.addEventListener('DOMContentLoaded', () => runInference(false));
     </script>
 </body>
 </html>
