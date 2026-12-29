@@ -188,8 +188,10 @@ def fetch_live_station_data(station_name: str):
         STATION_CACHE[station_name] = (now_ts, current_hour_key, data, time_labels, True, last_obs_str)
         LAST_FETCH_META[station_name] = {"is_live": True, "last_obs": last_obs_str}
         return data.copy(), list(time_labels)
-    except Exception:
-        # Fallback mô hình vi khí hậu an toàn nếu đứt mạng / timeout
+    except Exception as e:
+        err_detail = f"{type(e).__name__}: {e}"
+        print(f"[!] Open-Meteo fetch failed for {station_name}: {err_detail}")
+        # Fallback mô hình vi khí hậu an toàn nếu đứt mạng / timeout / rate-limit
         t_steps = np.arange(96)
         diurnal = 16 * np.sin(2 * np.pi * t_steps / 24 - 1.2)
         base = np.clip(36.0 + diurnal, 15.0, 140.0)
@@ -203,7 +205,7 @@ def fetch_live_station_data(station_name: str):
         data[:, 6] = data[:, 0] * 1.35
         start_h = now_vn - timedelta(hours=15)
         labels = [(start_h + timedelta(hours=i)).strftime("%H:00") for i in range(16)]
-        LAST_FETCH_META[station_name] = {"is_live": False, "last_obs": current_hour_key}
+        LAST_FETCH_META[station_name] = {"is_live": False, "last_obs": current_hour_key, "fetch_error": err_detail}
         return data, labels
 
 
@@ -452,6 +454,7 @@ async def api_predict(
         "status": "success",
         "is_live_data": is_live_data,
         "last_observation_time": fetch_meta.get("last_obs", ""),
+        "fetch_error": fetch_meta.get("fetch_error", None),
         "inference_time": inference_time,
         "station": station,
         "peak_pm25": peak_pm25,
