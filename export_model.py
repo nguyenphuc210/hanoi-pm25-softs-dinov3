@@ -38,7 +38,7 @@ class ModelConfigs:
 
 def export_and_train():
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    data_path = os.path.join(current_dir, "..", "2_data_pipeline", "hanoi_air_quality_private_4years.csv")
+    data_path = os.path.join(current_dir, "..", "2_data_pipeline", "hanoi_air_quality.csv")
     out_model_path = os.path.join(current_dir, "softs_dinov3_hanoi.pt")
     out_cfg_path = os.path.join(current_dir, "model_config.json")
 

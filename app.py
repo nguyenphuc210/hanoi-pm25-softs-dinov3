@@ -95,6 +95,34 @@ STATION_CACHE = {}  # {station_name: (timestamp, hour_key, data_arr, time_labels
 CACHE_TTL = 900     # 15 phút cache in-memory
 LAST_FETCH_META = {}  # {station_name: {"is_live": bool, "last_obs": str}}
 VN_TZ = timezone(timedelta(hours=7))
+SNAPSHOT_LOCAL_PATH = os.path.join(CURRENT_DIR, "live_stations_snapshot.json")
+SNAPSHOT_RAW_URL = "https://raw.githubusercontent.com/nguyenphuc210/hanoi-pm25-softs-dinov3/main/live_stations_snapshot.json"
+
+
+def _load_snapshot_station(station_name: str):
+    """Đọc dữ liệu thật mới nhất từ live_stations_snapshot.json (ưu tiên GitHub Raw, fallback local)."""
+    # 1. Thử đọc bản mới nhất từ GitHub Raw (được GitHub Actions cập nhật mỗi giờ)
+    try:
+        req = urllib.request.Request(SNAPSHOT_RAW_URL, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            snap = json.loads(resp.read().decode("utf-8"))
+        st = snap.get("stations", {}).get(station_name)
+        if st and len(st.get("data", [])) == 96:
+            return np.array(st["data"], dtype=np.float64), list(st["labels"]), st.get("last_obs", ""), "github_snapshot"
+    except Exception:
+        pass
+
+    # 2. Fallback sang file live_stations_snapshot.json đóng gói kèm trong repo
+    if os.path.exists(SNAPSHOT_LOCAL_PATH):
+        try:
+            with open(SNAPSHOT_LOCAL_PATH, "r", encoding="utf-8") as f:
+                snap = json.load(f)
+            st = snap.get("stations", {}).get(station_name)
+            if st and len(st.get("data", [])) == 96:
+                return np.array(st["data"], dtype=np.float64), list(st["labels"]), st.get("last_obs", ""), "local_snapshot"
+        except Exception:
+            pass
+    return None
 
 ALIAS_MAP = {
     "dongda": "Trạm Đống Đa (Láng Hạ)",
@@ -191,7 +219,21 @@ def fetch_live_station_data(station_name: str):
     except Exception as e:
         err_detail = f"{type(e).__name__}: {e}"
         print(f"[!] Open-Meteo fetch failed for {station_name}: {err_detail}")
-        # Fallback mô hình vi khí hậu an toàn nếu đứt mạng / timeout / rate-limit
+
+        # Ưu tiên 2: Đọc dữ liệu thật mới nhất từ snapshot do GitHub Actions cập nhật mỗi giờ
+        snap_res = _load_snapshot_station(station_name)
+        if snap_res is not None:
+            s_data, s_labels, s_obs, s_src = snap_res
+            STATION_CACHE[station_name] = (now_ts, current_hour_key, s_data, s_labels, True, s_obs)
+            LAST_FETCH_META[station_name] = {
+                "is_live": True,
+                "last_obs": s_obs,
+                "data_source": s_src,
+                "fetch_error": err_detail,
+            }
+            return s_data.copy(), list(s_labels)
+
+        # Ưu tiên 3: Fallback mô hình vi khí hậu an toàn nếu mất hoàn toàn mạng & không có snapshot
         t_steps = np.arange(96)
         diurnal = 16 * np.sin(2 * np.pi * t_steps / 24 - 1.2)
         base = np.clip(36.0 + diurnal, 15.0, 140.0)
