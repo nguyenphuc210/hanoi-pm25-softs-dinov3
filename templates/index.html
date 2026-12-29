@@ -341,18 +341,13 @@
         </div>
 
         <div class="config-group">
-            <label>Input Data Source</label>
+            <label>Input Data Source (5 CAMS Grid Zones)</label>
             <select id="dataSource" onchange="toggleUploadInput(); if(this.value !== 'upload') runInference();">
-                <option value="Trạm Đống Đa (Láng Hạ)" selected>Dong Da Station (Lang Ha - US Embassy)</option>
-                <option value="Trạm Cầu Giấy (Dịch Vọng)">Cau Giay Station (Dich Vong)</option>
-                <option value="Trạm Hoàn Kiếm (Hồ Gươm)">Hoan Kiem Station (Sword Lake / Old Quarter)</option>
-                <option value="Trạm Ba Đình (Kim Mã)">Ba Dinh Station (Kim Ma / National Admin)</option>
-                <option value="Trạm Hai Bà Trưng (Bách Khoa)">Hai Ba Trung Station (Bach Khoa Area)</option>
-                <option value="Trạm Tây Hồ (Quảng An)">Tay Ho Station (Quang An / West Lake)</option>
-                <option value="Trạm Hà Đông (Quang Trung)">Ha Dong Station (Quang Trung / SW Gateway)</option>
-                <option value="Trạm Long Biên (Nguyễn Văn Cừ)">Long Bien Station (Nguyen Van Cu / East)</option>
-                <option value="Trạm Nam Từ Liêm (Mỹ Đình)">Nam Tu Liem Station (My Dinh Stadium)</option>
-                <option value="Trạm Bắc Từ Liêm (Cầu Diễn)">Bac Tu Liem Station (Cau Dien / Suburban)</option>
+                <option value="Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)" selected>Central Hanoi (Dong Da / Hoan Kiem / Ba Dinh)</option>
+                <option value="Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)">West Hanoi (Cau Giay / My Dinh / Son Tay)</option>
+                <option value="Phía Tây Nam (Hà Đông / Chương Mỹ)">Southwest Hanoi (Ha Dong / Chuong My)</option>
+                <option value="Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)">South Hanoi (Thanh Tri / Thuong Tin / Phu Xuyen)</option>
+                <option value="Tây Bắc Ngoại thành (Ba Vì)">Northwest Suburban (Ba Vi)</option>
                 <option value="upload">Upload Custom CSV (.csv)</option>
             </select>
         </div>
@@ -382,7 +377,7 @@
         <div class="header-section">
             <div>
                 <h1 class="header-title">Hanoi PM2.5 Air Pollution Forecasting System (SOFTS)</h1>
-                <p class="header-subtitle">Real-time Inference Dashboard & Model Evaluation Metrics (Hanoi, 4-Year Dataset)</p>
+                <p class="header-subtitle">Real-time Inference Dashboard &amp; Model Evaluation Metrics (Hanoi · 5 Independent CAMS ~40km Grid Zones · 2-Stage Fine-Tuned)</p>
             </div>
             <div class="status-badge" id="statusBadge">
                 <span class="status-dot"></span>

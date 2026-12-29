@@ -1,5 +1,5 @@
 {
-  "model_architecture": "SOFTS with DINOv3 Backbone",
+  "model_architecture": "SOFTS with DINOv3 Backbone (2-Stage Fine-Tuned)",
   "seq_len": 96,
   "pred_len": 24,
   "features": 7,
@@ -16,5 +16,9 @@
   "dinov3_layers": 2,
   "dinov3_dim": 192,
   "dinov3_heads": 6,
-  "status": "Exported & Ready for Production Deployment"
+  "test_mae_ugm3": 13.186,
+  "test_rmse_ugm3": 20.409,
+  "test_mape_pct": 35.18,
+  "persistence_mae_ugm3": 20.615,
+  "status": "2-Stage Trained (Pretrain 2005-2022 + Fine-Tune 100% Real 2022-2026)"
 }

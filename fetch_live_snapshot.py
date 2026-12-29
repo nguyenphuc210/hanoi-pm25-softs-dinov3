@@ -21,16 +21,11 @@ VN_TZ = timezone(timedelta(hours=7))
 FEATURE_COLS = ["PM2.5", "temperature", "humidity", "wind_speed", "precipitation", "pressure", "PM10"]
 
 HANOI_STATIONS = {
-    "Trạm Đống Đa (Láng Hạ)": {"lat": 21.0180, "lon": 105.8190},
-    "Trạm Cầu Giấy (Dịch Vọng)": {"lat": 21.0360, "lon": 105.7900},
-    "Trạm Hoàn Kiếm (Hồ Gươm)": {"lat": 21.0310, "lon": 105.8520},
-    "Trạm Ba Đình (Kim Mã)": {"lat": 21.0340, "lon": 105.8240},
-    "Trạm Hai Bà Trưng (Bách Khoa)": {"lat": 21.0060, "lon": 105.8560},
-    "Trạm Tây Hồ (Quảng An)": {"lat": 21.0650, "lon": 105.8200},
-    "Trạm Hà Đông (Quang Trung)": {"lat": 20.9720, "lon": 105.7760},
-    "Trạm Long Biên (Nguyễn Văn Cừ)": {"lat": 21.0420, "lon": 105.8900},
-    "Trạm Nam Từ Liêm (Mỹ Đình)": {"lat": 21.0200, "lon": 105.7650},
-    "Trạm Bắc Từ Liêm (Cầu Diễn)": {"lat": 21.0580, "lon": 105.7550},
+    "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)": {"lat": 21.0180, "lon": 105.8190},
+    "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)": {"lat": 21.0360, "lon": 105.7800},
+    "Phía Tây Nam (Hà Đông / Chương Mỹ)": {"lat": 20.9720, "lon": 105.7760},
+    "Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)": {"lat": 20.9300, "lon": 105.8600},
+    "Tây Bắc Ngoại thành (Ba Vì)": {"lat": 21.2000, "lon": 105.3800},
 }
 
 OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_stations_snapshot.json")
@@ -117,7 +112,7 @@ def main():
     }
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
-    print(f"[+] Saved snapshot ({ok_count}/10 live) to {OUT_PATH}")
+    print(f"[+] Saved snapshot ({ok_count}/{len(HANOI_STATIONS)} live) to {OUT_PATH}")
 
 
 if __name__ == "__main__":

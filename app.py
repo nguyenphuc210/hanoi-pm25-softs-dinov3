@@ -77,18 +77,13 @@ if os.path.exists(MODEL_PATH):
         print(f"[!] Cảnh báo khi nạp checkpoint: {e}")
 model.eval()
 
-# BẢNG TỌA ĐỘ 10 TRẠM QUAN TRẮC THỜI GIAN THỰC TẠI HÀ NỘI
+# BẢNG TỌA ĐỘ 5 VÙNG Ô LƯỚI CAMS ĐỘC LẬP (~40km) PHỦ TOÀN HÀ NỘI (KHÔNG TRÙNG SỐ LIỆU)
 HANOI_STATIONS = {
-    "Trạm Đống Đa (Láng Hạ)": {"lat": 21.0180, "lon": 105.8190, "desc": "Khu đô thị trung tâm, trạm ĐSQ Mỹ"},
-    "Trạm Cầu Giấy (Dịch Vọng)": {"lat": 21.0360, "lon": 105.7900, "desc": "Trục giao thông & văn phòng sôi động"},
-    "Trạm Hoàn Kiếm (Hồ Gươm)": {"lat": 21.0310, "lon": 105.8520, "desc": "Khu phố cổ, hồ điều hòa sinh thái"},
-    "Trạm Ba Đình (Kim Mã)": {"lat": 21.0340, "lon": 105.8240, "desc": "Trung tâm hành chính chính trị quốc gia"},
-    "Trạm Hai Bà Trưng (Bách Khoa)": {"lat": 21.0060, "lon": 105.8560, "desc": "Khu đô thị đại học & dân cư đông đúc"},
-    "Trạm Tây Hồ (Quảng An)": {"lat": 21.0650, "lon": 105.8200, "desc": "Khu vực ven hồ Tây thoáng đãng"},
-    "Trạm Hà Đông (Quang Trung)": {"lat": 20.9720, "lon": 105.7760, "desc": "Cửa ngõ đô thị phía Tây Nam"},
-    "Trạm Long Biên (Nguyễn Văn Cừ)": {"lat": 21.0420, "lon": 105.8900, "desc": "Khu đô thị công nghiệp phía Đông"},
-    "Trạm Nam Từ Liêm (Mỹ Đình)": {"lat": 21.0200, "lon": 105.7650, "desc": "Khu liên hợp thể thao & văn phòng mới"},
-    "Trạm Bắc Từ Liêm (Cầu Diễn)": {"lat": 21.0580, "lon": 105.7550, "desc": "Khu công nghiệp & công nghệ ven đô"}
+    "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)": {"lat": 21.0180, "lon": 105.8190, "desc": "Ô lưới CAMS Trung tâm & Đông Bắc (Đống Đa, Hoàn Kiếm, Ba Đình, Tây Hồ, Long Biên)"},
+    "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)": {"lat": 21.0360, "lon": 105.7800, "desc": "Ô lưới CAMS Phía Tây (Cầu Giấy, Nam/Bắc Từ Liêm, Hòa Lạc, Sơn Tây)"},
+    "Phía Tây Nam (Hà Đông / Chương Mỹ)": {"lat": 20.9720, "lon": 105.7760, "desc": "Ô lưới CAMS Phía Tây Nam (Hà Đông, Chương Mỹ, Quốc Oai)"},
+    "Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)": {"lat": 20.9300, "lon": 105.8600, "desc": "Ô lưới CAMS Cửa ngõ Phía Nam (Thanh Trì, Thường Tín, Phú Xuyên)"},
+    "Tây Bắc Ngoại thành (Ba Vì)": {"lat": 21.2000, "lon": 105.3800, "desc": "Ô lưới CAMS Tây Bắc Ngoại thành (Ba Vì / Vùng núi phía Tây)"}
 }
 
 STATION_CACHE = {}  # {station_name: (timestamp, hour_key, data_arr, time_labels, is_live, last_obs)}
@@ -125,16 +120,25 @@ def _load_snapshot_station(station_name: str):
     return None
 
 ALIAS_MAP = {
-    "dongda": "Trạm Đống Đa (Láng Hạ)",
-    "caugiay": "Trạm Cầu Giấy (Dịch Vọng)",
-    "hoankiem": "Trạm Hoàn Kiếm (Hồ Gươm)",
-    "badinh": "Trạm Ba Đình (Kim Mã)",
-    "haibatrung": "Trạm Hai Bà Trưng (Bách Khoa)",
-    "tayho": "Trạm Tây Hồ (Quảng An)",
-    "hadong": "Trạm Hà Đông (Quang Trung)",
-    "longbien": "Trạm Long Biên (Nguyễn Văn Cừ)",
-    "namtuliem": "Trạm Nam Từ Liêm (Mỹ Đình)",
-    "bactuliem": "Trạm Bắc Từ Liêm (Cầu Diễn)"
+    "dongda": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "trạm đống đa (láng hạ)": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "hoankiem": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "trạm hoàn kiếm (hồ gươm)": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "badinh": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "trạm ba đình (kim mã)": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "haibatrung": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "tayho": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "trạm tây hồ (quảng an)": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "longbien": "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+    "caugiay": "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)",
+    "trạm cầu giấy (dịch vọng)": "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)",
+    "namtuliem": "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)",
+    "bactuliem": "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)",
+    "hadong": "Phía Tây Nam (Hà Đông / Chương Mỹ)",
+    "trạm hà đông (quang trung)": "Phía Tây Nam (Hà Đông / Chương Mỹ)",
+    "thanhtri": "Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)",
+    "thuongtin": "Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)",
+    "bavi": "Tây Bắc Ngoại thành (Ba Vì)"
 }
 
 # Khởi tạo cơ chế phòng vệ API Rate Limiter
@@ -160,7 +164,7 @@ def fetch_live_station_data(station_name: str):
                 LAST_FETCH_META[station_name] = {"is_live": cached_live, "last_obs": cached_obs}
                 return cached_data.copy(), list(cached_labels)
 
-    info = HANOI_STATIONS.get(station_name, HANOI_STATIONS["Trạm Đống Đa (Láng Hạ)"])
+    info = HANOI_STATIONS.get(station_name, HANOI_STATIONS["Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)"])
     lat, lon = info["lat"], info["lon"]
 
     try:
@@ -331,7 +335,7 @@ async def health_check():
 @app.post("/api/predict")
 async def api_predict(
     request: Request,
-    station: str = Form("Trạm Đống Đa (Láng Hạ)"),
+    station: str = Form("Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)"),
     file: Optional[UploadFile] = File(None)
 ):
     """
@@ -488,7 +492,8 @@ async def api_predict(
     xai_weights[0] = round(100.0 - sum(xai_weights[1:]), 1)
     xai_features = ["Historical PM2.5", "Wind Speed", "Temperature", "Precipitation", "Humidity"]
 
-    fetch_meta = LAST_FETCH_META.get(station, {"is_live": False, "last_obs": ""})
+    canonical_station = ALIAS_MAP.get(station.lower().strip(), station)
+    fetch_meta = LAST_FETCH_META.get(canonical_station, {"is_live": False, "last_obs": ""})
     is_live_data = bool(fetch_meta["is_live"]) if not (file is not None and file.filename) else False
     inference_time = f"{round(time.time() - start_t, 2)}s"
 

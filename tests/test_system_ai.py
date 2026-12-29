@@ -52,9 +52,9 @@ def test_auto_01_health_and_metadata_api():
     data = response.json()
     assert data["status"] == "healthy", "Trạng thái dịch vụ không healthy"
     assert "SOFTS" in data["model"] and "DINOv3" in data["model"], "Metadata mô hình không đúng"
-    assert data["stations_count"] == 10, f"Số lượng trạm sai lệch: {data['stations_count']}"
+    assert data["stations_count"] == 5, f"Số lượng vùng quan trắc sai lệch: {data['stations_count']}"
     assert duration < 0.5, f"Độ trễ API quá cao: {duration:.3f}s"
-    print(f"\n[PASS TC-01] Health API phản hồi trong {duration*1000:.1f}ms - 10/10 trạm sẵn sàng.")
+    print(f"\n[PASS TC-01] Health API phản hồi trong {duration*1000:.1f}ms - 5/5 vùng CAMS Hà Nội sẵn sàng.")
 
 
 def test_auto_02_predict_csv_upload_pipeline():
@@ -97,11 +97,11 @@ def test_auto_03_concurrent_requests_handling():
         return client.post("/api/predict", data={"station": station_alias})
 
     stations = [
-        "Trạm Đống Đa (Láng Hạ)",
-        "Trạm Cầu Giấy (Dịch Vọng)",
-        "Trạm Hoàn Kiếm (Hồ Gươm)",
-        "Trạm Ba Đình (Kim Mã)",
-        "Trạm Tây Hồ (Quảng An)"
+        "Nội đô Trung tâm (Đống Đa / Hoàn Kiếm / Ba Đình)",
+        "Phía Tây Nội đô (Cầu Giấy / Mỹ Đình / Sơn Tây)",
+        "Phía Tây Nam (Hà Đông / Chương Mỹ)",
+        "Phía Nam (Thanh Trì / Thường Tín / Phú Xuyên)",
+        "Tây Bắc Ngoại thành (Ba Vì)"
     ]
 
     with ThreadPoolExecutor(max_workers=5) as executor:
