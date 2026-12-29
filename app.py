@@ -365,6 +365,8 @@ async def api_predict(
 
     data_arr = None
     hist_labels = None
+    csv_last_obs = None
+    used_csv = False
     active_defense_alerts = []
 
     # 2. Xử lý tải tệp CSV
@@ -411,11 +413,20 @@ async def api_predict(
                 if was_clamped:
                     active_defense_alerts.append("Lá chắn 1 (InputPhysicalValidator): Đã cắt tỉa dữ liệu OOD dị biệt.")
 
-            data_arr = df[feature_cols].tail(96).values
+            df_tail = df.tail(96)
+            data_arr = df_tail[feature_cols].values
             if data_arr.shape[0] < 96:
                 pad = np.zeros((96 - data_arr.shape[0], 7))
                 data_arr = np.vstack([pad, data_arr])
+
+            # Trích xuất đúng mốc thời gian thật từ cột date/time của file CSV nếu có
             hist_labels = [f"t-{96 - i}" for i in range(80, 96)]
+            if timestamp_col:
+                parsed_ts = pd.to_datetime(df_tail[timestamp_col].tail(16), errors="coerce").dropna()
+                if len(parsed_ts) > 0:
+                    hist_labels = [ts.strftime("%H:%M") for ts in parsed_ts]
+                    csv_last_obs = parsed_ts.iloc[-1].strftime("%Y-%m-%d %H:%M")
+            used_csv = True
         except Exception as e:
             data_arr = None
 
@@ -494,13 +505,14 @@ async def api_predict(
 
     canonical_station = ALIAS_MAP.get(station.lower().strip(), station)
     fetch_meta = LAST_FETCH_META.get(canonical_station, {"is_live": False, "last_obs": ""})
-    is_live_data = bool(fetch_meta["is_live"]) if not (file is not None and file.filename) else False
+    is_live_data = bool(fetch_meta["is_live"]) if not used_csv else False
+    last_obs_display = (csv_last_obs or "Tệp CSV tùy chỉnh") if used_csv else fetch_meta.get("last_obs", "")
     inference_time = f"{round(time.time() - start_t, 2)}s"
 
     return JSONResponse({
         "status": "success",
         "is_live_data": is_live_data,
-        "last_observation_time": fetch_meta.get("last_obs", ""),
+        "last_observation_time": last_obs_display,
         "fetch_error": fetch_meta.get("fetch_error", None),
         "inference_time": inference_time,
         "station": station,
