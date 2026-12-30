@@ -27,7 +27,7 @@ class InputPhysicalValidator:
         "PM2.5": (0.0, 1000.0),          # Nồng độ bụi siêu mịn (µg/m³)
         "temperature": (-10.0, 55.0),     # Nhiệt độ không khí (°C)
         "humidity": (0.0, 100.0),         # Độ ẩm tương đối (%)
-        "wind_speed": (0.0, 60.0),        # Tốc độ gió đối lưu (m/s)
+        "wind_speed": (0.0, 150.0),       # Tốc độ gió bề mặt 10m (km/h, đồng bộ Open-Meteo API)
         "precipitation": (0.0, 300.0),    # Lượng mưa tích lũy 1h (mm)
         "pressure": (850.0, 1100.0),      # Áp suất khí quyển bề mặt (hPa)
         "PM10": (0.0, 1500.0)             # Nồng độ bụi thô (µg/m³)
@@ -38,7 +38,7 @@ class InputPhysicalValidator:
         0: (0.0, 1000.0),
         1: (-10.0, 55.0),
         2: (0.0, 100.0),
-        3: (0.0, 60.0),
+        3: (0.0, 150.0),
         4: (0.0, 300.0),
         5: (850.0, 1100.0),
         6: (0.0, 1500.0)
